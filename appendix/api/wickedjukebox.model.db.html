@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="wickedjukebox.smartplaylist package" href="wickedjukebox.smartplaylist.html"><link rel="prev" title="wickedjukebox.model package" href="wickedjukebox.model.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>wickedjukebox.model.db package - wickedjukebox documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
@@ -1563,6 +1563,11 @@ or no active playlist for it, <em>query</em> is returned unchanged.</p>
 <dt class="sig sig-object py" id="wickedjukebox.model.db.playback.QueueItem.advance">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">advance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.model.db.playback.QueueItem.advance" title="Link to this definition">¶</a></dt>
 <dd><p>Advance the queue by one song. Keeps a “history” of 10 songs</p>
+<p>Call <a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.lock" title="wickedjukebox.model.db.playback.QueueItem.lock"><code class="xref py py-meth docutils literal notranslate"><span class="pre">lock()</span></code></a> first.</p>
+<p>This changes each item by its ID. With a bulk UPDATE or DELETE,
+MariaDB often reads the whole table if it is small, even when
+filtering by channel. That also locks the items of other channels,
+which can deadlock with their daemons.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1579,6 +1584,18 @@ or no active playlist for it, <em>query</em> is returned unchanged.</p>
 <dt class="sig sig-object py" id="wickedjukebox.model.db.playback.QueueItem.id">
 <span class="sig-name descname"><span class="pre">id</span></span><a class="headerlink" href="#wickedjukebox.model.db.playback.QueueItem.id" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wickedjukebox.model.db.playback.QueueItem.lock">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">lock</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.model.db.playback.QueueItem.lock" title="Link to this definition">¶</a></dt>
+<dd><p>Lock the channel and then its queue until the transaction ends.</p>
+<p>djukebox takes the same locks in the same order
+(<code class="docutils literal notranslate"><span class="pre">Queue.lock_channel</span></code>) before it changes the queue, so we wait for
+each other instead of using an outdated queue.</p>
+<p>This must be the first query in the transaction. A normal read would
+fix the data the transaction sees before it has the locks. MariaDB
+could then fail with error 1020, or we could take the wrong song.</p>
+</dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="wickedjukebox.model.db.playback.QueueItem.next">
@@ -2754,6 +2771,7 @@ by <code class="docutils literal notranslate"><span class="pre">lp_cutoff</span>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.channel"><code class="docutils literal notranslate"><span class="pre">QueueItem.channel</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.channel_id"><code class="docutils literal notranslate"><span class="pre">QueueItem.channel_id</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.id"><code class="docutils literal notranslate"><span class="pre">QueueItem.id</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.lock"><code class="docutils literal notranslate"><span class="pre">QueueItem.lock()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.next"><code class="docutils literal notranslate"><span class="pre">QueueItem.next()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.position"><code class="docutils literal notranslate"><span class="pre">QueueItem.position</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.model.db.playback.QueueItem.song"><code class="docutils literal notranslate"><span class="pre">QueueItem.song</span></code></a></li>

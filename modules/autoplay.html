@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="IPC Modules" href="ipc.html"><link rel="prev" title="Configuration" href="../configuration.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>Autoplay Modules - wickedjukebox documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -328,17 +328,17 @@ can take effect one song late, because one pick is already buffered.</p>
 <span class="c1">; No songs longer than this amount of seconds is returned</span>
 <span class="na">max_duration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">600</span>
 
-<span class="c1">; Bound the &quot;smart random&quot; scan to a random pool of this many candidate</span>
+<span class="c1">; Bound the "smart random" scan to a random pool of this many candidate</span>
 <span class="c1">; songs (fast + flat as the library grows). 0 or omitted = disabled</span>
 <span class="c1">; (score the whole table). Only applies when no mood window is active.</span>
 <span class="c1">; A few hundred is plenty; keep it modest, there is no hard upper clamp.</span>
 <span class="na">candidate_pool_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">500</span>
 
 <span class="c1">; Consider users that have been offline since this amount of seconds to</span>
-<span class="c1">; be &quot;inactive&quot;</span>
+<span class="c1">; be "inactive"</span>
 <span class="na">proofoflife_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">120</span>
 
-<span class="c1">; The &quot;weight_*&quot; variables define how important a given score is. The</span>
+<span class="c1">; The "weight_*" variables define how important a given score is. The</span>
 <span class="c1">; higher the value the more important it is. There is no upper bound. It</span>
 <span class="c1">; uses a simple weighing calculation based on the sum of all weights.</span>
 
@@ -348,7 +348,7 @@ can take effect one song late, because one pick is already buffered.</p>
 <span class="c1">; Positively impacts songs that have never been played</span>
 <span class="na">weight_never_played</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
 
-<span class="c1">; Positively affects songs that have been &quot;liked&quot; by users (only for</span>
+<span class="c1">; Positively affects songs that have been "liked" by users (only for</span>
 <span class="c1">; those users that are actively listening)</span>
 <span class="na">weight_user_rating</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
 

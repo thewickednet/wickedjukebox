@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="wickedjukebox" href="api/modules.html"><link rel="prev" title="Maintenance" href="../maintenance.html">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
         <title>MPD Inside Docker - wickedjukebox documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
@@ -295,13 +295,13 @@ with Pulse Audio and MPD. Here are example files:</p>
 <span class="k">ENV</span><span class="w"> </span>HOME<span class="w"> </span>/home/<span class="si">${</span><span class="nv">UNAME</span><span class="si">}</span>
 <span class="k">EXPOSE</span><span class="w"> </span><span class="s">6600</span>
 
-<span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mpd&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--stdout&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;--no-daemon&quot;</span><span class="p">]</span>
+<span class="k">ENTRYPOINT</span><span class="w"> </span><span class="p">[</span><span class="s2">"mpd"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--stdout"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--no-daemon"</span><span class="p">]</span>
 </pre></div>
 </div>
 </div>
 <div class="literal-block-wrapper docutils container" id="id3">
 <div class="code-block-caption"><span class="caption-text">pulse-client.conf</span><a class="headerlink" href="#id3" title="Link to this code">¶</a></div>
-<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="c1"># Connect to the host&#39;s server using the mounted UNIX socket</span>
+<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="c1"># Connect to the host's server using the mounted UNIX socket</span>
 <span class="na">default-server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">unix:/run/user/1000/pulse/native</span>
 
 <span class="c1"># Prevent a server running in the container</span>
@@ -315,22 +315,22 @@ with Pulse Audio and MPD. Here are example files:</p>
 </div>
 <div class="literal-block-wrapper docutils container" id="id4">
 <div class="code-block-caption"><span class="caption-text">mpd.conf</span><a class="headerlink" href="#id4" title="Link to this code">¶</a></div>
-<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="na">music_directory     &quot;/var/lib/mpd/music&quot;</span>
-<span class="na">playlist_directory  &quot;/var/lib/mpd/playlists&quot;</span>
-<span class="na">db_file             &quot;/var/lib/mpd/tag_cache&quot;</span>
-<span class="na">log_file            &quot;/var/log/mpd/mpd.log&quot;</span>
-<span class="na">pid_file            &quot;/run/mpd/pid&quot;</span>
-<span class="na">state_file          &quot;/var/lib/mpd/state&quot;</span>
-<span class="na">sticker_file        &quot;/var/lib/mpd/sticker.sql&quot;</span>
-<span class="na">bind_to_address     &quot;0.0.0.0&quot;</span>
+<div class="highlight-cfg notranslate"><div class="highlight"><pre><span></span><span class="na">music_directory     "/var/lib/mpd/music"</span>
+<span class="na">playlist_directory  "/var/lib/mpd/playlists"</span>
+<span class="na">db_file             "/var/lib/mpd/tag_cache"</span>
+<span class="na">log_file            "/var/log/mpd/mpd.log"</span>
+<span class="na">pid_file            "/run/mpd/pid"</span>
+<span class="na">state_file          "/var/lib/mpd/state"</span>
+<span class="na">sticker_file        "/var/lib/mpd/sticker.sql"</span>
+<span class="na">bind_to_address     "0.0.0.0"</span>
 <span class="na">input {</span>
-<span class="w">    </span><span class="na">plugin &quot;curl&quot;</span>
+<span class="w">    </span><span class="na">plugin "curl"</span>
 <span class="na">}</span>
 <span class="na">audio_output {</span>
-<span class="w">    </span><span class="na">type &quot;pulse&quot;</span>
-<span class="w">    </span><span class="na">name &quot;Wicked Jukebox&quot;</span>
+<span class="w">    </span><span class="na">type "pulse"</span>
+<span class="w">    </span><span class="na">name "Wicked Jukebox"</span>
 <span class="na">}</span>
-<span class="na">filesystem_charset      &quot;UTF-8&quot;</span>
+<span class="na">filesystem_charset      "UTF-8"</span>
 </pre></div>
 </div>
 </div>
