@@ -70,6 +70,14 @@ A `Channel` is composed of five swappable components, each an `ABC` with `Null*`
 
 Components are wired together by **`make_component_getter`** in `component/__init__.py`: it maps a config `type` string to a class, instantiates it, then calls `instance.configure(...)` with the keys declared in that class's `CONFIG_KEYS`. `cli/run_channel.py:make_channel` calls the resulting `get_player/get_autoplay/get_ipc/get_queue/get_jingle` factories to build a `Channel`. To add a new implementation: subclass the relevant `Abstract*`, declare `CONFIG_KEYS`, and register it in the `clsmap` of the matching getter.
 
+### Taking songs from the queue (`DatabaseQueue.dequeue`)
+djukebox changes the same `queue` table at the same time, so `dequeue` must follow these rules:
+
+- **`QueueItem.lock()` must be the first query in the transaction.** It locks the channel, then its queue items, in the same order as djukebox's `Queue.lock_channel()`. A normal read before that can cause error 1020 (`innodb_snapshot_isolation` on) or skip or repeat songs (off).
+- **Change queue items by ID, not with a bulk `UPDATE` or `DELETE`.** On a small table, MariaDB may read and lock every row, even when filtering by channel, and daemons for different channels can deadlock.
+- **Read everything you need before the commit**, because djukebox can remove the item right after it.
+- Errors 1020 and 1213 (deadlock) are retried straight away, but only as a backup: the retries can hide missing locks. Run `test/test_database_queue.py` with `innodb_snapshot_isolation` both on and off.
+
 ### Config abstraction (`config.py`)
 `ConfigKeys` enumerates every config value and where it lives via `ConfigOption(scope, section, subsection)`. `ConfigScope.CORE` → `[core]`; `ConfigScope.CHANNEL` → `[channel:<channel-name>:<section>]`. Use `Config.get(...)` for single values and `Config.dictify(...)` to pull a whole component section (validates against expected keys, raises `ConfigError` on mismatch).
 

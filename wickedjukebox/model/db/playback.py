@@ -244,6 +244,29 @@ class QueueItem(Base):
         )
 
     @staticmethod
+    def lock(session: TSession, channel_name: str) -> None:
+        """
+        Lock the channel and then its queue until the transaction ends.
+
+        djukebox takes the same locks in the same order
+        (``Queue.lock_channel``) before it changes the queue, so we wait for
+        each other instead of using an outdated queue.
+
+        This must be the first query in the transaction. A normal read would
+        fix the data the transaction sees before it has the locks. MariaDB
+        could then fail with error 1020, or we could take the wrong song.
+        """
+        channel = (
+            session.query(Channel.id)
+            .filter(Channel.name == channel_name)
+            .with_for_update()
+            .one()
+        )
+        session.query(QueueItem.id).filter(
+            QueueItem.channel_id == channel.id
+        ).order_by(QueueItem.id).with_for_update().all()
+
+    @staticmethod
     def next(session: TSession, channel_name: str) -> Optional["QueueItem"]:
         """
         Return the next song on the queue or None if the queue is empty
@@ -261,14 +284,25 @@ class QueueItem(Base):
     def advance(session: TSession, channel_name: str) -> None:
         """
         Advance the queue by one song. Keeps a "history" of 10 songs
+
+        Call :py:meth:`lock` first.
+
+        This changes each item by its ID. With a bulk UPDATE or DELETE,
+        MariaDB often reads the whole table if it is small, even when
+        filtering by channel. That also locks the items of other channels,
+        which can deadlock with their daemons.
         """
         channel = (
             session.query(Channel.id).filter(Channel.name == channel_name).one()
         )
-        session.query(QueueItem).filter(
-            QueueItem.channel_id == channel.id
-        ).update({QueueItem.position: QueueItem.position - 1})
-        session.query(QueueItem).filter(QueueItem.position < -10).delete()
+        items = session.query(QueueItem).filter(
+            QueueItem.channel_id == channel.id, QueueItem.position.isnot(None)
+        )
+        for item in items.order_by(QueueItem.id).all():
+            item.position -= 1
+            if item.position < -10:
+                session.delete(item)
+        session.flush()
 
 
 class DynamicPlaylist(Base):
