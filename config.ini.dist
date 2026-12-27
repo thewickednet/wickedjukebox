@@ -36,19 +36,29 @@ type = db
 
 [channel:wicked:autoplay]
 ; The model used to select a new song when nothing is queued.
-type = smart_prefetch
+;
+; weighted_random picks by weighted chance: songs that played recently, artists
+; and albums that were just heard, huge catalogues and hated songs are less
+; likely; loved and often-queued songs are more likely; music that never
+; played gets a fixed share of the picks. Only "type" is required. The other
+; options and their defaults are listed in the documentation (Autoplay
+; Modules / WeightedRandom); the two most useful ones:
+type = weighted_random
+; Never pick songs of this many seconds or longer
 max_duration = 450
-proofoflife_timeout = 120
-weight_last_played = 10
-weight_never_played = 4
-weight_randomness = 1
-weight_user_rating = 4
+; The share of picks for music that never played on this channel (0 to 1)
+fresh_share = 0.15
 
-; Bound the smart-random scan to a random pool of this many candidate songs
-; (fast, flat with library size). 0 or omitted = disabled (whole-table scan).
-; Only applies when the channel has no active mood window.
-; A few hundred is plenty; keep it modest, there is no hard upper clamp.
-candidate_pool_size = 0
+; The older picker, kept for rollback. The highest score always wins there, so
+; never-played songs come before everything else.
+; type = smart_prefetch
+; max_duration = 450
+; proofoflife_timeout = 120
+; weight_last_played = 10
+; weight_never_played = 4
+; weight_randomness = 1
+; weight_user_rating = 4
+; candidate_pool_size = 0
 
 [channel:wicked:queue]
 ; The model used to pick songs from a queue

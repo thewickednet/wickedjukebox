@@ -25,6 +25,7 @@ from wickedjukebox.component.random import (
     AllFilesRandom,
     NullRandom,
     SmartPrefetch,
+    WeightedRandom,
 )
 from wickedjukebox.config import Config, ConfigKeys
 from wickedjukebox.exc import ConfigError
@@ -96,6 +97,7 @@ get_autoplay = make_component_getter(
     {
         "allfiles_random": AllFilesRandom,
         "smart_prefetch": SmartPrefetch,
+        "weighted_random": WeightedRandom,
         "null": NullRandom,
     },
     AbstractRandom,

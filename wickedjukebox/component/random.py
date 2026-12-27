@@ -5,15 +5,25 @@ This module contains implementations for "random" queues.
 import logging
 import time
 from abc import ABC, abstractmethod
+from collections import deque
+from dataclasses import fields
+from datetime import datetime
 from os.path import abspath
 from pathlib import Path
 from queue import Queue
-from random import sample
+from random import Random, sample
 from threading import Thread
-from typing import Any, Dict, List, Mapping, Optional, Set
+from typing import Any, Deque, Dict, List, Mapping, Optional, Set
 
 from wickedjukebox.config import Config, ConfigKeys
 from wickedjukebox.core.smartfind import ScoringConfig, find_song
+from wickedjukebox.core.weightedpick import (
+    PickSettings,
+    Play,
+    parse_option,
+    pick_song,
+)
+from wickedjukebox.exc import ConfigError
 from wickedjukebox.logutil import qualname, qualname_repr
 from wickedjukebox.model.db.library import Song
 from wickedjukebox.model.db.playback import Channel
@@ -22,6 +32,11 @@ from wickedjukebox.model.db.sameta import Session
 #: How many glob candidates a single pick may probe against the mood window
 #: before giving up and playing the first sample anyway (never silent).
 MOOD_SAMPLE_SIZE = 50
+
+#: How many of its own latest picks ``weighted_random`` remembers. A pick only
+#: reaches the play statistics when its song ends, so until then the picker
+#: itself has to know that the song is taken.
+PENDING_PICKS = 3
 
 
 @qualname_repr
@@ -335,3 +350,174 @@ class SmartPrefetch(AbstractRandom):
         item = self.queue.get(block=True, timeout=None)
         self.queue.task_done()
         return item
+
+
+class WeightedRandom(AbstractRandom):
+    """
+    Picks the next song by weighted chance (see
+    :mod:`wickedjukebox.core.weightedpick`). Every playable song can come up;
+    how likely depends on when it last played, how recently its artist and
+    album were heard, how big the artist's catalogue is and what people think
+    of the song. Music that never played on the channel gets a fixed share of
+    the picks.
+
+    The pick is made at the moment a song is needed, so it knows everything
+    that played before it (queued songs included) and follows a change of the
+    channel's mood window (``channel.mood_low``/``mood_high``) immediately.
+
+    It never goes silent: if nothing is playable inside the mood window, the
+    window is ignored for that pick, and if the weighting fails for any reason
+    a plain random song is played instead.
+
+    Only ``type`` is required. Everything else has a default:
+
+    .. code-block:: ini
+        :caption: Configuration Example (the values shown are the defaults)
+
+        [channel:example:autoplay]
+        type = weighted_random
+
+        ; Never pick songs of this many seconds or longer
+        max_duration = 600
+
+        ; How many randomly drawn songs are weighed against each other for
+        ; one pick. A few hundred is plenty.
+        pool_size = 400
+
+        ; The share of picks that goes to music that never played on this
+        ; channel, while there is any (0.15 = about one song in seven).
+        ; 0 = new music gets no extra turns.
+        fresh_share = 0.15
+
+        ; How many never-played songs are weighed against each other
+        fresh_pool_size = 60
+
+        ; A song is back at about 63% of its weight this many days after it
+        ; played, and practically at full weight after twice as long. It
+        ; returns slowly at first: a week after it played it is at about 5%.
+        song_recovery_days = 30
+
+        ; An artist / an album is back at full weight this many songs after
+        ; it was heard (0 = off). Right after, its weight is 0.
+        artist_gap = 40
+        album_gap = 60
+
+        ; Artists / albums with more songs than this are damped, so a huge
+        ; catalogue doesn't crowd out everybody else (0 = off). An artist
+        ; with four times the cap gets half the weight per song.
+        artist_cap = 100
+        album_cap = 30
+
+        ; Songs people love come up more often: the weight grows by this
+        ; much per person (net of hates, up to 3 people).
+        love_boost = 0.5
+
+        ; The same for people who queued the song themselves (up to 2).
+        queued_boost = 0.25
+
+        ; Songs with more hates than loves: the weight is multiplied by this
+        ; per person (up to 2 people). They are not removed altogether.
+        hate_factor = 0.1
+
+        ; yes = leave out the loves and hates of users whose old switch
+        ; "my loves/hates affect random" is off for this channel.
+        respect_user_switches = no
+
+    Loves and hates of every user count, whether they are listening or not.
+
+    The old web site had a per-user switch for that (the settings
+    ``loves_affect_random`` and ``hates_affect_random``, which
+    ``smart_prefetch`` obeys). No page can change those switches any more, so
+    by default they are not looked at; ``respect_user_switches = yes`` brings
+    them back.
+    """
+
+    CONFIG_KEYS: Set[str] = set()
+
+    def __init__(self, config: Optional[Config], channel_name: str) -> None:
+        super().__init__(config, channel_name)
+        self.settings = PickSettings()
+        self._rng = Random()
+        self._pending: Deque[Play] = deque(maxlen=PENDING_PICKS)
+
+    def configure(self, cfg: Dict[str, Any]) -> None:
+        parser = self._config.load_config()
+        section = f"channel:{self.channel_name}:autoplay"
+        values: Dict[str, Any] = {}
+        for field in fields(PickSettings):
+            raw = parser.get(section, field.name, fallback=None)
+            if raw is None:
+                continue
+            try:
+                values[field.name] = parse_option(field.name, raw)
+            except ValueError as exc:
+                raise ConfigError(
+                    f"The config-section {section!r} has an unusable value "
+                    f"for {field.name!r}: {raw!r}"
+                ) from exc
+        try:
+            self.settings = PickSettings(**values)
+        except ValueError as exc:
+            raise ConfigError(
+                f"The config-section {section!r} is not usable: {exc}"
+            ) from exc
+
+    def pick(self) -> str:
+        try:
+            with Session() as session:  # type: ignore
+                picked = pick_song(
+                    session,
+                    self.channel_name,
+                    self.settings,
+                    self._rng,
+                    pending=list(self._pending),
+                )
+                if picked is not None:
+                    self._pending.appendleft(
+                        Play(
+                            picked.song_id,
+                            picked.artist_id,
+                            picked.album_id,
+                            datetime.now(),
+                        )
+                    )
+                    self._log.info(
+                        "Picked song %d (%s): last played %s, loved by %d, "
+                        "hated by %d, queued by %d",
+                        picked.song_id,
+                        picked.localpath,
+                        picked.last_played or "never",
+                        picked.loves,
+                        picked.hates,
+                        picked.requesters,
+                    )
+                    return abspath(picked.localpath)
+            self._log.warning(
+                "The weighted pick found nothing. Playing a plain random "
+                "song instead."
+            )
+        except Exception:  # pylint: disable=broad-except
+            self._log.exception(
+                "The weighted pick failed. Playing a plain random song "
+                "instead."
+            )
+        return self._plain_random()
+
+    def _plain_random(self) -> str:
+        """
+        The last resort: any playable song (inside the mood window if
+        possible). An empty name when even that fails.
+        """
+        try:
+            with Session() as session:  # type: ignore
+                song = Song.random(  # type: ignore
+                    session,
+                    self.settings.max_duration,
+                    mood_range=Channel.mood_range(session, self.channel_name),
+                )
+                if song is not None:
+                    return abspath(song.localpath)
+            self._log.error("No playable song found. Is the DB empty?")
+        except Exception:  # pylint: disable=broad-except
+            self._log.exception("The plain random pick failed as well.")
+        return ""

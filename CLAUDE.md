@@ -63,7 +63,7 @@ A `Channel` is composed of five swappable components, each an `ABC` with `Null*`
 | Component | Interface | Implementations (config `type`) |
 |-----------|-----------|----------------------------------|
 | Player    | `AbstractPlayer` (`player.py`) | `mpd` (`MpdPlayer`), `null` |
-| Autoplay  | `AbstractRandom` (`random.py`) | `smart_prefetch`, `allfiles_random`, `null` |
+| Autoplay  | `AbstractRandom` (`random.py`) | `weighted_random`, `smart_prefetch`, `allfiles_random`, `null` |
 | IPC       | `AbstractIPC` (`ipc.py`)       | `db`, `fs`, `null` |
 | Queue     | `AbstractQueue` (`queue.py`)   | `db` (`DatabaseQueue`), `null` |
 | Jingle    | `AbstractJingle` (`jingle.py`) | `fs` (`FileBasedJingles`), `null` |
@@ -84,8 +84,23 @@ djukebox changes the same `queue` table at the same time, so `dequeue` must foll
 ### Data model & migrations (`model/db/`)
 SQLAlchemy declarative models split by domain (`library`, `playback`, `stats`, `auth`, `settings`, `lastfm`, `events`, `logging`, `webui`). The shared `Base`, `Session` (scoped session), and `connect(dsn)` live in `model/db/sameta.py`; entry points call `connect(dsn)` once at startup. `model/db/__init__.py` imports every module so **Alembic autogenerate can see the full schema** — any new model module must be added there. Migrations live in `alembic/versions/`; `alembic/env.py` binds `target_metadata = sameta.Base.metadata`. Models commonly expose `by_name`/`by_filename`/`by_song` classmethod finders.
 
+### Weighted song selection (`core/weightedpick.py`, autoplay `weighted_random`)
+The recommended picker. Each candidate gets a weight and is picked with a chance equal to its share of the total, so no rule "always wins". The rules: recency (a song recovers over weeks), spacing (artist and album stay away for a number of songs), catalogue size (huge artists/albums are damped), and the crowd (loves, hates, and who queued the song themselves; everyone counts, listening or not). Songs never played on the channel get a fixed share of picks (`fresh_share`). Every option has a default; `WeightedRandom`'s docstring lists them.
+
+- **The weighting rules are plain functions with no database** (`choose()` and the `*_factor` functions): test them in `test/test_weightedpick.py`. The loaders and `pick_song()` are tested against MariaDB in `test/test_weightedpick_db.py`, the component in `test/test_weighted_random.py`.
+- **The pick runs inside `Channel._enqueue()`, a few seconds before the music runs out.** Keep it fast: no query may read the whole `song` table on every pick (the pool is drawn by random ids; `ORDER BY RAND()` is only the fallback for small results). Check the time with `sandbox/simulate_picks.py`.
+- **Play statistics are joined per channel** (`ChannelStat.channel_id == channel_id` in the join). `smart_prefetch` joins them for all channels, which mixes their histories.
+- **A pick is only recorded when its song ends**, so the component remembers its latest picks (`pending`) and `pick_song()` treats them as just played. Without that the same song or artist can be handed out twice in a row.
+- **Never silent:** nothing inside the mood window → the pick is repeated without it; the weighting fails or finds nothing → `Song.random()`; only an empty library gives `""`.
+- **Everyone's loves and hates count.** The old per-user switches (settings `loves_affect_random`/`hates_affect_random`, which `smart_prefetch` obeys) are only read with `respect_user_switches = yes`, and then only the rows of the picking channel. No page can change those switches any more, and on the live database every stored one is off: obeying them by default would switch loves and hates off for nearly everybody.
+- **Keep `expm1` in `recency_factor()`.** `1 - exp(...)` rounds plays of a moment ago to exactly 0, and a two-song library then can't tell which song is older and repeats one. The square in the formula is deliberate as well: without it a dry run on 75,000 songs repeated songs within days.
+- **The new-music share uses `choose(strict=True)`**: a new album's songs are all by one artist, so without it "the least bad of them" would bring that artist back every few songs.
+- `sandbox/simulate_picks.py` makes N picks against a real database without writing anything and reports what would have played. Use it before changing a default.
+
 ### Smart song selection (`core/smartfind.py`)
-`smart_prefetch` autoplay scores candidate songs in SQL, weighting last-played recency, song age, never-played status, randomness, and aggregated user ratings (love/hate "standings" from users that recently showed "proof of life"). Weights and cutoffs come from the `[channel:*:autoplay]` config (`weight_*`, `max_duration`, `proofoflife_timeout`). `random.py` runs prefetch on a background thread.
+`smart_prefetch` autoplay scores candidate songs in SQL, weighting last-played recency, never-played status, randomness, and aggregated user ratings (love/hate "standings" from users whose `proof_of_listening` is recent). Weights and cutoffs come from the `[channel:*:autoplay]` config (`weight_*`, `max_duration`, `proofoflife_timeout`). `random.py` runs prefetch on a background thread.
+
+Kept for rollback; two known limits are why `weighted_random` exists. **The highest score always wins**, so with the usual weights a never-played song beats every played one: after an upload it plays only the new songs until all were heard once. And **nothing updates `proof_of_listening` any more** (djukebox keeps presence in Redis), so loves and hates never count.
 
 ### Smart-playlist parser (`smartplaylist/parser.py`)
 A `ply` (lex/yacc) grammar that compiles a human-friendly filter string (e.g. `artist contains "tool" and not genre is "pop"`) into a SQLAlchemy query for dynamic playlists.
