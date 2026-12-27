@@ -50,8 +50,12 @@ class Channel:
         if filename in self._queued_songs:
             del self._queued_songs[filename]
 
-    def _log_skip_stats(self) -> None:
-        filename = self.player.current_song
+    def _log_skip_stats(self, filename: str) -> None:
+        """
+        Count a skip for the song *filename*. The caller has to read the
+        name **before** it tells the player to skip: afterwards the player
+        already reports the next song.
+        """
         if filename == "":
             LOG.debug(
                 "Nothing is currently playing. Nothing committed to history"
@@ -173,9 +177,10 @@ class Channel:
 
         if do_skip:
             self._log.info("Skipping (via external request)")
+            skipped_song = self.player.current_song
             self._enqueue()
             self.player.skip()
-            self._log_skip_stats()
+            self._log_skip_stats(skipped_song)
             self.ipc.set(Command.SKIP, False)
 
         self.ticks += 1
