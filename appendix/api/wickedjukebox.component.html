@@ -1040,6 +1040,14 @@ required keys depend on the specific random type.</p>
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="wickedjukebox.component.random.PENDING_PICKS">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.component.random.</span></span><span class="sig-name descname"><span class="pre">PENDING_PICKS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#wickedjukebox.component.random.PENDING_PICKS" title="Link to this definition">¶</a></dt>
+<dd><p>How many of its own latest picks <code class="docutils literal notranslate"><span class="pre">weighted_random</span></code> remembers. A pick only
+reaches the play statistics when its song ends, so until then the picker
+itself has to know that the song is taken.</p>
+</dd></dl>
+
 <dl class="py class">
 <dt class="sig sig-object py" id="wickedjukebox.component.random.SmartPrefetch">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wickedjukebox.component.random.</span></span><span class="sig-name descname"><span class="pre">SmartPrefetch</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="wickedjukebox.html#wickedjukebox.config.Config" title="wickedjukebox.config.Config"><span class="pre">Config</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#wickedjukebox.component.random.SmartPrefetch" title="Link to this definition">¶</a></dt>
@@ -1153,6 +1161,104 @@ it becomes available again.</p></li>
 invokes the callable object passed to the object’s constructor as the
 target argument, if any, with sequential and keyword arguments taken
 from the args and kwargs arguments, respectively.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="wickedjukebox.component.random.WeightedRandom">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wickedjukebox.component.random.</span></span><span class="sig-name descname"><span class="pre">WeightedRandom</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="wickedjukebox.html#wickedjukebox.config.Config" title="wickedjukebox.config.Config"><span class="pre">Config</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#wickedjukebox.component.random.WeightedRandom" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <a class="reference internal" href="#wickedjukebox.component.random.AbstractRandom" title="wickedjukebox.component.random.AbstractRandom"><code class="xref py py-class docutils literal notranslate"><span class="pre">AbstractRandom</span></code></a></p>
+<p>Picks the next song by weighted chance (see
+<a class="reference internal" href="wickedjukebox.core.html#module-wickedjukebox.core.weightedpick" title="wickedjukebox.core.weightedpick"><code class="xref py py-mod docutils literal notranslate"><span class="pre">wickedjukebox.core.weightedpick</span></code></a>). Every playable song can come up;
+how likely depends on when it last played, how recently its artist and
+album were heard, how big the artist’s catalogue is and what people think
+of the song. Music that never played on the channel gets a fixed share of
+the picks.</p>
+<p>The pick is made at the moment a song is needed, so it knows everything
+that played before it (queued songs included) and follows a change of the
+channel’s mood window (<code class="docutils literal notranslate"><span class="pre">channel.mood_low</span></code>/<code class="docutils literal notranslate"><span class="pre">mood_high</span></code>) immediately.</p>
+<p>It never goes silent: if nothing is playable inside the mood window, the
+window is ignored for that pick, and if the weighting fails for any reason
+a plain random song is played instead.</p>
+<p>Only <code class="docutils literal notranslate"><span class="pre">type</span></code> is required. Everything else has a default:</p>
+<div class="literal-block-wrapper docutils container" id="id13">
+<div class="code-block-caption"><span class="caption-text">Configuration Example (the values shown are the defaults)</span><a class="headerlink" href="#id13" title="Link to this code">¶</a></div>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="k">[channel:example:autoplay]</span>
+<span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">weighted_random</span>
+
+<span class="c1">; Never pick songs of this many seconds or longer</span>
+<span class="na">max_duration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">600</span>
+
+<span class="c1">; How many randomly drawn songs are weighed against each other for</span>
+<span class="c1">; one pick. A few hundred is plenty.</span>
+<span class="na">pool_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">400</span>
+
+<span class="c1">; The share of picks that goes to music that never played on this</span>
+<span class="c1">; channel, while there is any (0.15 = about one song in seven).</span>
+<span class="c1">; 0 = new music gets no extra turns.</span>
+<span class="na">fresh_share</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.15</span>
+
+<span class="c1">; How many never-played songs are weighed against each other</span>
+<span class="na">fresh_pool_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">60</span>
+
+<span class="c1">; A song is back at about 63% of its weight this many days after it</span>
+<span class="c1">; played, and practically at full weight after twice as long. It</span>
+<span class="c1">; returns slowly at first: a week after it played it is at about 5%.</span>
+<span class="na">song_recovery_days</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">30</span>
+
+<span class="c1">; An artist / an album is back at full weight this many songs after</span>
+<span class="c1">; it was heard (0 = off). Right after, its weight is 0.</span>
+<span class="na">artist_gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">40</span>
+<span class="na">album_gap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">60</span>
+
+<span class="c1">; Artists / albums with more songs than this are damped, so a huge</span>
+<span class="c1">; catalogue doesn't crowd out everybody else (0 = off). An artist</span>
+<span class="c1">; with four times the cap gets half the weight per song.</span>
+<span class="na">artist_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">100</span>
+<span class="na">album_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">30</span>
+
+<span class="c1">; Songs people love come up more often: the weight grows by this</span>
+<span class="c1">; much per person (net of hates, up to 3 people).</span>
+<span class="na">love_boost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.5</span>
+
+<span class="c1">; The same for people who queued the song themselves (up to 2).</span>
+<span class="na">queued_boost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.25</span>
+
+<span class="c1">; Songs with more hates than loves: the weight is multiplied by this</span>
+<span class="c1">; per person (up to 2 people). They are not removed altogether.</span>
+<span class="na">hate_factor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.1</span>
+
+<span class="c1">; yes = leave out the loves and hates of users whose old switch</span>
+<span class="c1">; "my loves/hates affect random" is off for this channel.</span>
+<span class="na">respect_user_switches</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">no</span>
+</pre></div>
+</div>
+</div>
+<p>Loves and hates of every user count, whether they are listening or not.</p>
+<p>The old web site had a per-user switch for that (the settings
+<code class="docutils literal notranslate"><span class="pre">loves_affect_random</span></code> and <code class="docutils literal notranslate"><span class="pre">hates_affect_random</span></code>, which
+<code class="docutils literal notranslate"><span class="pre">smart_prefetch</span></code> obeys). No page can change those switches any more, so
+by default they are not looked at; <code class="docutils literal notranslate"><span class="pre">respect_user_switches</span> <span class="pre">=</span> <span class="pre">yes</span></code> brings
+them back.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.component.random.WeightedRandom.CONFIG_KEYS">
+<span class="sig-name descname"><span class="pre">CONFIG_KEYS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Set</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></span><a class="headerlink" href="#wickedjukebox.component.random.WeightedRandom.CONFIG_KEYS" title="Link to this definition">¶</a></dt>
+<dd><p>The names of the config-keys that this instance requires to be
+successfully configured.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wickedjukebox.component.random.WeightedRandom.configure">
+<span class="sig-name descname"><span class="pre">configure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cfg</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.component.random.WeightedRandom.configure" title="Link to this definition">¶</a></dt>
+<dd><p>Process configuration data from a configuration mapping. The
+required keys depend on the specific random type.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="wickedjukebox.component.random.WeightedRandom.pick">
+<span class="sig-name descname"><span class="pre">pick</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="headerlink" href="#wickedjukebox.component.random.WeightedRandom.pick" title="Link to this definition">¶</a></dt>
+<dd><p>Return the filename of a song to play next.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1414,6 +1520,7 @@ implementing a component of that type.</p></li>
 <li><a class="reference internal" href="#wickedjukebox.component.random.NullRandom.pick"><code class="docutils literal notranslate"><span class="pre">NullRandom.pick()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#wickedjukebox.component.random.PENDING_PICKS"><code class="docutils literal notranslate"><span class="pre">PENDING_PICKS</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetch"><code class="docutils literal notranslate"><span class="pre">SmartPrefetch</span></code></a><ul>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetch.CONFIG_KEYS"><code class="docutils literal notranslate"><span class="pre">SmartPrefetch.CONFIG_KEYS</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetch.configure"><code class="docutils literal notranslate"><span class="pre">SmartPrefetch.configure()</span></code></a></li>
@@ -1425,6 +1532,12 @@ implementing a component of that type.</p></li>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetchThread"><code class="docutils literal notranslate"><span class="pre">SmartPrefetchThread</span></code></a><ul>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetchThread.daemon"><code class="docutils literal notranslate"><span class="pre">SmartPrefetchThread.daemon</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.random.SmartPrefetchThread.run"><code class="docutils literal notranslate"><span class="pre">SmartPrefetchThread.run()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#wickedjukebox.component.random.WeightedRandom"><code class="docutils literal notranslate"><span class="pre">WeightedRandom</span></code></a><ul>
+<li><a class="reference internal" href="#wickedjukebox.component.random.WeightedRandom.CONFIG_KEYS"><code class="docutils literal notranslate"><span class="pre">WeightedRandom.CONFIG_KEYS</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.component.random.WeightedRandom.configure"><code class="docutils literal notranslate"><span class="pre">WeightedRandom.configure()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.component.random.WeightedRandom.pick"><code class="docutils literal notranslate"><span class="pre">WeightedRandom.pick()</span></code></a></li>
 </ul>
 </li>
 </ul>

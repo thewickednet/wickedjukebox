@@ -381,6 +381,349 @@ never-played bonus + randomness as the no-users variant.</p>
 </dd></dl>
 
 </section>
+<section id="module-wickedjukebox.core.weightedpick">
+<span id="wickedjukebox-core-weightedpick-module"></span><h2>wickedjukebox.core.weightedpick module<a class="headerlink" href="#module-wickedjukebox.core.weightedpick" title="Link to this heading">¶</a></h2>
+<p>The <code class="docutils literal notranslate"><span class="pre">weighted_random</span></code> picker: choose the next song by weighted chance.</p>
+<p>Every candidate song gets a weight, and a song’s chance of being picked is its
+share of the total weight. Nothing “always wins”: a rule makes a song more or
+less likely, never certain. The rules are</p>
+<ul class="simple">
+<li><p><strong>recency</strong> – a song that just played is near zero and recovers over weeks;</p></li>
+<li><p><strong>spacing</strong> – the artist and the album that just played stay away for a
+number of songs and then come back gradually;</p></li>
+<li><p><strong>catalogue size</strong> – artists and albums with very many songs are damped, so
+they don’t crowd out everybody else;</p></li>
+<li><p><strong>the crowd</strong> – songs people love or queue themselves come up more often,
+songs people hate come up rarely.</p></li>
+</ul>
+<p>New music (songs that were never played on the channel) gets a fixed share of
+the picks instead of all of them.</p>
+<p>This module is split in two: the weighting rules are plain functions of
+<a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><code class="xref py py-class docutils literal notranslate"><span class="pre">Candidate</span></code></a> objects and need no database; the loading functions fetch
+the candidates and what is known about them.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">Candidate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">localpath</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">album_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">last_played</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist_songs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">album_songs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loves</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requesters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>A song that could be picked, with what the weighting needs to know.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.album_id">
+<span class="sig-name descname"><span class="pre">album_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.album_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.album_songs">
+<span class="sig-name descname"><span class="pre">album_songs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.album_songs" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.artist_id">
+<span class="sig-name descname"><span class="pre">artist_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.artist_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.artist_songs">
+<span class="sig-name descname"><span class="pre">artist_songs</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.artist_songs" title="Link to this definition">¶</a></dt>
+<dd><p>How many songs the artist / the album has in the library.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.hates">
+<span class="sig-name descname"><span class="pre">hates</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.hates" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.last_played">
+<span class="sig-name descname"><span class="pre">last_played</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">datetime</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.last_played" title="Link to this definition">¶</a></dt>
+<dd><p>When it last played on this channel; <code class="docutils literal notranslate"><span class="pre">None</span></code> = never.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.localpath">
+<span class="sig-name descname"><span class="pre">localpath</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.localpath" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.loves">
+<span class="sig-name descname"><span class="pre">loves</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.loves" title="Link to this definition">¶</a></dt>
+<dd><p>How many people love / hate it, and how many queued it themselves.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.requesters">
+<span class="sig-name descname"><span class="pre">requesters</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.requesters" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Candidate.song_id">
+<span class="sig-name descname"><span class="pre">song_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Candidate.song_id" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.MAX_COUNTED_LOVES">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">MAX_COUNTED_LOVES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.MAX_COUNTED_LOVES" title="Link to this definition">¶</a></dt>
+<dd><p>A net standing (loves minus hates) counts up to this many people.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.MAX_COUNTED_REQUESTERS">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">MAX_COUNTED_REQUESTERS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.MAX_COUNTED_REQUESTERS" title="Link to this definition">¶</a></dt>
+<dd><p>Requests (people who queued the song themselves) count up to this many.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.MIN_POOL">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">MIN_POOL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">20</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.MIN_POOL" title="Link to this definition">¶</a></dt>
+<dd><p>When the random-id draw finds fewer candidates than this, the pool is drawn
+again with an exact (slower) query. Keeps small libraries and narrow mood
+windows well served.</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">PickSettings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">max_duration</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pool_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fresh_share</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fresh_pool_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">song_recovery_days</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">30.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist_gap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">40</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">album_gap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist_cap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">album_cap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">love_boost</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">queued_boost</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hate_factor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">respect_user_switches</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Everything that can be tuned. See <a class="reference internal" href="wickedjukebox.component.html#wickedjukebox.component.random.WeightedRandom" title="wickedjukebox.component.random.WeightedRandom"><code class="xref py py-class docutils literal notranslate"><span class="pre">WeightedRandom</span></code></a> for the config keys.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.album_cap">
+<span class="sig-name descname"><span class="pre">album_cap</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.album_cap" title="Link to this definition">¶</a></dt>
+<dd><p>Albums with more songs than this are damped.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.album_gap">
+<span class="sig-name descname"><span class="pre">album_gap</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.album_gap" title="Link to this definition">¶</a></dt>
+<dd><p>The same for an album (matters for soundtracks and compilations).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.artist_cap">
+<span class="sig-name descname"><span class="pre">artist_cap</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">100</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.artist_cap" title="Link to this definition">¶</a></dt>
+<dd><p>Artists with more songs than this are damped.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.artist_gap">
+<span class="sig-name descname"><span class="pre">artist_gap</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">40</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.artist_gap" title="Link to this definition">¶</a></dt>
+<dd><p>An artist is back at full weight this many songs after it played.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.fresh_pool_size">
+<span class="sig-name descname"><span class="pre">fresh_pool_size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.fresh_pool_size" title="Link to this definition">¶</a></dt>
+<dd><p>How many never-played songs are weighed against each other.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.fresh_share">
+<span class="sig-name descname"><span class="pre">fresh_share</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.15</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.fresh_share" title="Link to this definition">¶</a></dt>
+<dd><p>The share of picks that goes to songs never played on the channel
+(while there are any). 0 turns the rule off.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.hate_factor">
+<span class="sig-name descname"><span class="pre">hate_factor</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.1</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.hate_factor" title="Link to this definition">¶</a></dt>
+<dd><p>The weight is multiplied by this per person who hates the song (net of
+loves).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.love_boost">
+<span class="sig-name descname"><span class="pre">love_boost</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.love_boost" title="Link to this definition">¶</a></dt>
+<dd><p>Added to the weight per person who loves the song (net of hates).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.max_duration">
+<span class="sig-name descname"><span class="pre">max_duration</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">600</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.max_duration" title="Link to this definition">¶</a></dt>
+<dd><p>Never pick songs that are this long (seconds) or longer.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.pool_size">
+<span class="sig-name descname"><span class="pre">pool_size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">400</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.pool_size" title="Link to this definition">¶</a></dt>
+<dd><p>How many randomly drawn songs are weighed against each other per pick.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.queued_boost">
+<span class="sig-name descname"><span class="pre">queued_boost</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.25</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.queued_boost" title="Link to this definition">¶</a></dt>
+<dd><p>Added to the weight per person who queued the song themselves.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.respect_user_switches">
+<span class="sig-name descname"><span class="pre">respect_user_switches</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.respect_user_switches" title="Link to this definition">¶</a></dt>
+<dd><p>Leave out the loves/hates of users whose old per-user switch
+(settings <code class="docutils literal notranslate"><span class="pre">loves_affect_random</span></code>/<code class="docutils literal notranslate"><span class="pre">hates_affect_random</span></code> of the
+channel) is off. By default everyone’s standings count.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.PickSettings.song_recovery_days">
+<span class="sig-name descname"><span class="pre">song_recovery_days</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">30.0</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.PickSettings.song_recovery_days" title="Link to this definition">¶</a></dt>
+<dd><p>A song is back at ~63% of its weight this many days after it played
+and practically at full weight after twice as long. The return starts
+slowly: after a quarter of the time the weight is still only ~6%.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Play">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">Play</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">song_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">artist_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">album_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">played_at</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Play" title="Link to this definition">¶</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">NamedTuple</span></code></p>
+<p>A song that played (or was handed out to be played) on the channel.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Play.album_id">
+<span class="sig-name descname"><span class="pre">album_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Play.album_id" title="Link to this definition">¶</a></dt>
+<dd><p>Alias for field number 2</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Play.artist_id">
+<span class="sig-name descname"><span class="pre">artist_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Play.artist_id" title="Link to this definition">¶</a></dt>
+<dd><p>Alias for field number 1</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Play.played_at">
+<span class="sig-name descname"><span class="pre">played_at</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">datetime</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Play.played_at" title="Link to this definition">¶</a></dt>
+<dd><p>Alias for field number 3</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.Play.song_id">
+<span class="sig-name descname"><span class="pre">song_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.Play.song_id" title="Link to this definition">¶</a></dt>
+<dd><p>Alias for field number 0</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.annotate">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">annotate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">switches_of_channel</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.annotate" title="Link to this definition">¶</a></dt>
+<dd><p>Fill in what the weighting needs to know about each candidate: how many
+songs its artist and album have, how many people love or hate it, and how
+many people queued it themselves.</p>
+<p>Everyone’s loves and hates count, unless <em>switches_of_channel</em> names a
+channel: then the users’ old switches for that channel are respected (see
+<code class="xref py py-func docutils literal notranslate"><span class="pre">_standing_counts()</span></code>).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.choose">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">choose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">candidates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recent</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings" title="wickedjukebox.core.weightedpick.PickSettings"><span class="pre">PickSettings</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">rng</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Random</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strict</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.choose" title="Link to this definition">¶</a></dt>
+<dd><p>Pick one of <em>candidates</em> by weighted chance. <em>recent</em> are the channel’s
+latest plays, newest first.</p>
+<p>Normally this never comes back empty-handed when there are candidates: if
+the spacing rules leave nothing, they are dropped; if that still leaves
+nothing (all candidates just played), every candidate is equally likely.</p>
+<p>With <em>strict</em>, only candidates the spacing rules don’t touch at all are
+considered, and the result is <code class="docutils literal notranslate"><span class="pre">None</span></code> when there are none. The new-music
+share uses this: a new album’s songs are all by one artist, so “the least
+bad of them” would bring that artist back every few songs.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.crowd_factor">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">crowd_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">loves</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hates</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">requesters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings" title="wickedjukebox.core.weightedpick.PickSettings"><span class="pre">PickSettings</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.crowd_factor" title="Link to this definition">¶</a></dt>
+<dd><p>What people think of the song. More hates than loves: strongly reduced.
+Otherwise 1, plus a bit per (net) love and per person who queued it.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.load_fresh">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">load_fresh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings" title="wickedjukebox.core.weightedpick.PickSettings"><span class="pre">PickSettings</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mood_range</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.load_fresh" title="Link to this definition">¶</a></dt>
+<dd><p>A random sample of the playable songs that never played on this channel,
+at most <code class="docutils literal notranslate"><span class="pre">settings.fresh_pool_size</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.load_pool">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">load_pool</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings" title="wickedjukebox.core.weightedpick.PickSettings"><span class="pre">PickSettings</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">mood_range</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rng</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Random</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.load_pool" title="Link to this definition">¶</a></dt>
+<dd><p>A random sample of the playable songs, at most <code class="docutils literal notranslate"><span class="pre">settings.pool_size</span></code>.</p>
+<p>Drawn by random ids, which costs the same however large the library is.
+If that finds too few (small library, narrow mood window, sparse ids), the
+sample is drawn again with <code class="docutils literal notranslate"><span class="pre">ORDER</span> <span class="pre">BY</span> <span class="pre">RAND()</span></code>, which is exact but reads
+every matching song.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.load_recent">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">load_recent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.load_recent" title="Link to this definition">¶</a></dt>
+<dd><p>The channel’s latest plays, newest first.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.merge_recent">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">merge_recent</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pending</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recent</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.merge_recent" title="Link to this definition">¶</a></dt>
+<dd><p>One list of plays, newest first, each song once (its newest play).
+<em>pending</em> are picks that were handed out but may not be in the play
+statistics yet.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.parse_option">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">parse_option</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raw</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.parse_option" title="Link to this definition">¶</a></dt>
+<dd><p>Turn the text of a config value into the type of the setting <em>name</em>.
+Raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for text that is not usable.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.pick_song">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">pick_song</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">channel_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settings</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings" title="wickedjukebox.core.weightedpick.PickSettings"><span class="pre">PickSettings</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">rng</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Random</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pending</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play" title="wickedjukebox.core.weightedpick.Play"><span class="pre">Play</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate" title="wickedjukebox.core.weightedpick.Candidate"><span class="pre">Candidate</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.pick_song" title="Link to this definition">¶</a></dt>
+<dd><p>Pick the next song for the channel, or <code class="docutils literal notranslate"><span class="pre">None</span></code> when the channel is
+unknown or nothing is playable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pending</strong> – Picks that were already handed out (newest first). They
+may not be in the play statistics yet (a song is only recorded when
+it ends), so they are treated as played at their <code class="docutils literal notranslate"><span class="pre">played_at</span></code>.</p></li>
+<li><p><strong>now</strong> – The current time (the time zone the daemon writes
+<code class="docutils literal notranslate"><span class="pre">lastPlayed</span></code> in, i.e. local time).</p></li>
+</ul>
+</dd>
+</dl>
+<p>The channel’s mood window (<code class="docutils literal notranslate"><span class="pre">channel.mood_low</span></code>/<code class="docutils literal notranslate"><span class="pre">mood_high</span></code>) is read on
+every pick. If nothing is playable inside it, the pick is repeated
+without it: the jukebox never goes silent because of the window.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.recency_factor">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">recency_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">last_played</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">now</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">datetime</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recovery_days</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.recency_factor" title="Link to this definition">¶</a></dt>
+<dd><p>0 right after the song played, rising towards 1 as time passes
+(<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-(days</span> <span class="pre">/</span> <span class="pre">recovery_days)</span> <span class="pre">**</span> <span class="pre">2)</span></code>). A song that never played is
+1.</p>
+<p>The square makes the return start slowly: with 30 days a song is at 0.4%
+after two days, 5% after a week, 63% after 30 days and 98% after 60. A
+plain <code class="docutils literal notranslate"><span class="pre">exp(-days</span> <span class="pre">/</span> <span class="pre">recovery_days)</span></code> gave 6% after two days, and a dry run
+on a 75,000 song library then repeated songs within days.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.size_factor">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">size_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.size_factor" title="Link to this definition">¶</a></dt>
+<dd><p>1 up to <em>cap</em> songs; above it <code class="docutils literal notranslate"><span class="pre">sqrt(cap</span> <span class="pre">/</span> <span class="pre">count)</span></code>, so an artist with
+four times the cap gets half the weight per song. A <em>cap</em> of 0 turns the
+rule off.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="wickedjukebox.core.weightedpick.spacing_factor">
+<span class="sig-prename descclassname"><span class="pre">wickedjukebox.core.weightedpick.</span></span><span class="sig-name descname"><span class="pre">spacing_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plays_since</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gap</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#wickedjukebox.core.weightedpick.spacing_factor" title="Link to this definition">¶</a></dt>
+<dd><p>0 for the artist/album that played last, back at 1 after <em>gap</em> songs,
+rising with the square of the distance in between. <em>plays_since</em> is how
+many songs played after its latest appearance (<code class="docutils literal notranslate"><span class="pre">None</span></code> = not among the
+recent plays). A <em>gap</em> of 0 turns the rule off.</p>
+</dd></dl>
+
+</section>
 <section id="module-wickedjukebox.core">
 <span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-wickedjukebox.core" title="Link to this heading">¶</a></h2>
 </section>
@@ -460,6 +803,60 @@ never-played bonus + randomness as the no-users variant.</p>
 <li><a class="reference internal" href="#wickedjukebox.core.smartfind.score_expression"><code class="docutils literal notranslate"><span class="pre">score_expression()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.core.smartfind.smart_random_no_users"><code class="docutils literal notranslate"><span class="pre">smart_random_no_users()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.core.smartfind.smart_random_with_users"><code class="docutils literal notranslate"><span class="pre">smart_random_with_users()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#module-wickedjukebox.core.weightedpick">wickedjukebox.core.weightedpick module</a><ul>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate"><code class="docutils literal notranslate"><span class="pre">Candidate</span></code></a><ul>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.album_id"><code class="docutils literal notranslate"><span class="pre">Candidate.album_id</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.album_songs"><code class="docutils literal notranslate"><span class="pre">Candidate.album_songs</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.artist_id"><code class="docutils literal notranslate"><span class="pre">Candidate.artist_id</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.artist_songs"><code class="docutils literal notranslate"><span class="pre">Candidate.artist_songs</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.hates"><code class="docutils literal notranslate"><span class="pre">Candidate.hates</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.last_played"><code class="docutils literal notranslate"><span class="pre">Candidate.last_played</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.localpath"><code class="docutils literal notranslate"><span class="pre">Candidate.localpath</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.loves"><code class="docutils literal notranslate"><span class="pre">Candidate.loves</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.requesters"><code class="docutils literal notranslate"><span class="pre">Candidate.requesters</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Candidate.song_id"><code class="docutils literal notranslate"><span class="pre">Candidate.song_id</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.MAX_COUNTED_LOVES"><code class="docutils literal notranslate"><span class="pre">MAX_COUNTED_LOVES</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.MAX_COUNTED_REQUESTERS"><code class="docutils literal notranslate"><span class="pre">MAX_COUNTED_REQUESTERS</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.MIN_POOL"><code class="docutils literal notranslate"><span class="pre">MIN_POOL</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings"><code class="docutils literal notranslate"><span class="pre">PickSettings</span></code></a><ul>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.album_cap"><code class="docutils literal notranslate"><span class="pre">PickSettings.album_cap</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.album_gap"><code class="docutils literal notranslate"><span class="pre">PickSettings.album_gap</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.artist_cap"><code class="docutils literal notranslate"><span class="pre">PickSettings.artist_cap</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.artist_gap"><code class="docutils literal notranslate"><span class="pre">PickSettings.artist_gap</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.fresh_pool_size"><code class="docutils literal notranslate"><span class="pre">PickSettings.fresh_pool_size</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.fresh_share"><code class="docutils literal notranslate"><span class="pre">PickSettings.fresh_share</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.hate_factor"><code class="docutils literal notranslate"><span class="pre">PickSettings.hate_factor</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.love_boost"><code class="docutils literal notranslate"><span class="pre">PickSettings.love_boost</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.max_duration"><code class="docutils literal notranslate"><span class="pre">PickSettings.max_duration</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.pool_size"><code class="docutils literal notranslate"><span class="pre">PickSettings.pool_size</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.queued_boost"><code class="docutils literal notranslate"><span class="pre">PickSettings.queued_boost</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.respect_user_switches"><code class="docutils literal notranslate"><span class="pre">PickSettings.respect_user_switches</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.PickSettings.song_recovery_days"><code class="docutils literal notranslate"><span class="pre">PickSettings.song_recovery_days</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play"><code class="docutils literal notranslate"><span class="pre">Play</span></code></a><ul>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play.album_id"><code class="docutils literal notranslate"><span class="pre">Play.album_id</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play.artist_id"><code class="docutils literal notranslate"><span class="pre">Play.artist_id</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play.played_at"><code class="docutils literal notranslate"><span class="pre">Play.played_at</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.Play.song_id"><code class="docutils literal notranslate"><span class="pre">Play.song_id</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.annotate"><code class="docutils literal notranslate"><span class="pre">annotate()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.choose"><code class="docutils literal notranslate"><span class="pre">choose()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.crowd_factor"><code class="docutils literal notranslate"><span class="pre">crowd_factor()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.load_fresh"><code class="docutils literal notranslate"><span class="pre">load_fresh()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.load_pool"><code class="docutils literal notranslate"><span class="pre">load_pool()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.load_recent"><code class="docutils literal notranslate"><span class="pre">load_recent()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.merge_recent"><code class="docutils literal notranslate"><span class="pre">merge_recent()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.parse_option"><code class="docutils literal notranslate"><span class="pre">parse_option()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.pick_song"><code class="docutils literal notranslate"><span class="pre">pick_song()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.recency_factor"><code class="docutils literal notranslate"><span class="pre">recency_factor()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.size_factor"><code class="docutils literal notranslate"><span class="pre">size_factor()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.core.weightedpick.spacing_factor"><code class="docutils literal notranslate"><span class="pre">spacing_factor()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-wickedjukebox.core">Module contents</a></li>

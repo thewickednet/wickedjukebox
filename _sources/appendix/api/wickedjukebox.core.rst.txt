@@ -12,6 +12,14 @@ wickedjukebox.core.smartfind module
    :show-inheritance:
    :undoc-members:
 
+wickedjukebox.core.weightedpick module
+--------------------------------------
+
+.. automodule:: wickedjukebox.core.weightedpick
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 Module contents
 ---------------
 

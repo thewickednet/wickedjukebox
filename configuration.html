@@ -328,19 +328,29 @@ the jukebox will not play anything.</p>
 
 <span class="k">[channel:wicked:autoplay]</span>
 <span class="c1">; The model used to select a new song when nothing is queued.</span>
-<span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">smart_prefetch</span>
+<span class="c1">;</span>
+<span class="c1">; weighted_random picks by weighted chance: songs that played recently, artists</span>
+<span class="c1">; and albums that were just heard, huge catalogues and hated songs are less</span>
+<span class="c1">; likely; loved and often-queued songs are more likely; music that never</span>
+<span class="c1">; played gets a fixed share of the picks. Only "type" is required. The other</span>
+<span class="c1">; options and their defaults are listed in the documentation (Autoplay</span>
+<span class="c1">; Modules / WeightedRandom); the two most useful ones:</span>
+<span class="na">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">weighted_random</span>
+<span class="c1">; Never pick songs of this many seconds or longer</span>
 <span class="na">max_duration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">450</span>
-<span class="na">proofoflife_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">120</span>
-<span class="na">weight_last_played</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10</span>
-<span class="na">weight_never_played</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
-<span class="na">weight_randomness</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
-<span class="na">weight_user_rating</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
+<span class="c1">; The share of picks for music that never played on this channel (0 to 1)</span>
+<span class="na">fresh_share</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0.15</span>
 
-<span class="c1">; Bound the smart-random scan to a random pool of this many candidate songs</span>
-<span class="c1">; (fast, flat with library size). 0 or omitted = disabled (whole-table scan).</span>
-<span class="c1">; Only applies when the channel has no active mood window.</span>
-<span class="c1">; A few hundred is plenty; keep it modest, there is no hard upper clamp.</span>
-<span class="na">candidate_pool_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="c1">; The older picker, kept for rollback. The highest score always wins there, so</span>
+<span class="c1">; never-played songs come before everything else.</span>
+<span class="c1">; type = smart_prefetch</span>
+<span class="c1">; max_duration = 450</span>
+<span class="c1">; proofoflife_timeout = 120</span>
+<span class="c1">; weight_last_played = 10</span>
+<span class="c1">; weight_never_played = 4</span>
+<span class="c1">; weight_randomness = 1</span>
+<span class="c1">; weight_user_rating = 4</span>
+<span class="c1">; candidate_pool_size = 0</span>
 
 <span class="k">[channel:wicked:queue]</span>
 <span class="c1">; The model used to pick songs from a queue</span>
