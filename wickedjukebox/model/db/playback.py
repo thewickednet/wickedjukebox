@@ -339,7 +339,8 @@ class DynamicPlaylist(Base):
         res = sel.execute().fetchall()
         for dpl in res:
             try:
-                if parse_query(dpl["query"]):
+                condition = parse_query(dpl["query"])
+                if condition is not None:
                     # The generated filter references the ``artist`` and
                     # ``album`` tables (e.g. "artist.name = ..."). The base
                     # random query only selects from ``song``, so those tables
@@ -355,10 +356,15 @@ class DynamicPlaylist(Base):
 
                     query = query.outerjoin(Artist, Artist.id == Song.artist_id)
                     query = query.outerjoin(Album, Album.id == Song.album_id)
-                    # TODO: prevent SQL injections (already somewhat safe due to
-                    # lexx/yacc parsing)
+                    # The playlist's own words reach the database as bound
+                    # values only: ``condition.sql`` holds nothing but column
+                    # names, operators and placeholders. Never paste a value
+                    # into this text (a backslash in one was enough to run the
+                    # next one as SQL).
                     query = query.where(
-                        text("(" + parse_query(dpl["query"]) + ")")
+                        text("(" + condition.sql + ")").bindparams(
+                            **condition.values
+                        )
                     )
                 break  # only one query will be parsed. for now.... this is a big TODO
                 # as it triggers an unexpected behaviour (bug). i.e.: Why the

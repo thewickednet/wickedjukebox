@@ -3,10 +3,15 @@
 # ply has a naming convention which is not PEP8 compliant. Which is why the
 # invalid-name message is disabled.
 """
-Methods to convert a simplified filter string into an SQL query
+Methods to convert a simplified filter string into an SQL condition.
+
+The words of a filter never become SQL: the condition only holds column
+names, operators and placeholders, and the values come back separately, to
+be passed to the database as bound parameters.
 """
 
 import logging
+from typing import Dict, NamedTuple, Optional
 
 import ply.lex
 import ply.yacc
@@ -16,6 +21,26 @@ LOG = logging.getLogger(__name__)
 
 class ParserSyntaxError(Exception):
     pass
+
+
+class Filter(NamedTuple):
+    """
+    A parsed filter: *sql* is a condition with ``:name`` placeholders,
+    *values* maps each of those names to the value it stands for.
+    """
+
+    sql: str
+    values: Dict[str, str]
+
+
+#: The database column behind each field name of a filter.
+COLUMNS = {
+    "artist": "artist.name",
+    "album": "album.name",
+    "title": "song.title",
+    "genre": "genre.name",
+    "dirty": "dirty",
+}
 
 
 # list of tokens
@@ -79,6 +104,13 @@ ply.lex.lex()
 # ----------------------------------------------------------------------
 
 
+# The grammar rules below build a small tree, which _render() turns into SQL:
+#
+#   ("compare", column, operator, value)
+#   ("AND" | "OR", left, right)
+#   ("group", inner)
+
+
 def p_statement(p):
     """statement : expression
     | statement OR expression
@@ -87,31 +119,21 @@ def p_statement(p):
     if len(p) == 2:
         p[0] = p[1]
     elif len(p) == 4 and p[2] in ["and", "&"]:
-        p[0] = "%s AND %s" % (p[1], p[3])
+        p[0] = ("AND", p[1], p[3])
     elif len(p) == 4 and p[2] in ["or", "|"]:
-        p[0] = "%s OR %s" % (p[1], p[3])
+        p[0] = ("OR", p[1], p[3])
     elif len(p) == 4 and p[1] in ["(", "{", "["]:
-        p[0] = "(%s)" % p[2]
+        p[0] = ("group", p[2])
     return p[0]
 
 
 def p_expression(p):
     """expression : FIELD EQUALS VALUE
     | FIELD LIKE VALUE"""
-    # map field names to correct db names (a=artist, s=song, b=album, g=genre)
-    if p[1] == "artist":
-        p[1] = "artist.name"
-    elif p[1] == "album":
-        p[1] = "album.name"
-    elif p[1] == "title":
-        p[1] = "song.title"
-    elif p[1] == "genre":
-        p[1] = "genre.name"
-
     if p[2] in ["is", "="]:
-        p[0] = "%s = '%s'" % (p[1], p[3])
+        p[0] = ("compare", COLUMNS[p[1]], "=", p[3])
     elif p[2] in ["contains", "~"]:
-        p[0] = "%s LIKE '%s'" % (p[1], p[3].replace("*", "%"))
+        p[0] = ("compare", COLUMNS[p[1]], "LIKE", p[3].replace("*", "%"))
 
 
 def p_error(t):
@@ -137,5 +159,30 @@ def get_tokens(data):
         yield tok
 
 
-def parse_query(data):
-    return ply.yacc.parse(data)
+def _render(node, values: Dict[str, str]) -> str:
+    """
+    Turn a parsed tree into SQL. Each value is stored in *values* and only
+    its placeholder goes into the SQL, so no text of the filter ever does.
+    """
+    kind = node[0]
+    if kind == "compare":
+        _, column, operator, value = node
+        name = "dpl_%d" % len(values)
+        values[name] = value
+        return "%s %s :%s" % (column, operator, name)
+    if kind == "group":
+        return "(%s)" % _render(node[1], values)
+    _, left, right = node
+    return "%s %s %s" % (_render(left, values), kind, _render(right, values))
+
+
+def parse_query(data) -> Optional[Filter]:
+    """
+    Convert a filter string into a :py:class:`Filter`. ``None`` if *data*
+    holds no condition.
+    """
+    tree = ply.yacc.parse(data)
+    if not tree:
+        return None
+    values: Dict[str, str] = {}
+    return Filter(_render(tree, values), values)

@@ -105,6 +105,8 @@ Kept for rollback; two known limits are why `weighted_random` exists. **The high
 ### Smart-playlist parser (`smartplaylist/parser.py`)
 A `ply` (lex/yacc) grammar that compiles a human-friendly filter string (e.g. `artist contains "tool" and not genre is "pop"`) into a SQLAlchemy query for dynamic playlists.
 
+**Values are bound parameters, never SQL text.** `parse_query()` returns a `Filter(sql, values)`: `sql` holds only column names (`COLUMNS`), operators and `:dpl_N` placeholders, and `DynamicPlaylist.apply_to` hands `values` to the database with `bindparams()`. Don't paste a value into the SQL again: a value ending in a backslash was enough to run the next value as SQL, in both random pickers (`test/test_dynamic_playlist.py`).
+
 ### Audio scanner (`scanner.py`)
 Walks a path for `.mp3` files (`SUPPORTED_FILETYPES`), reads tags via `mutagen` into `Song` rows, and upserts them (`session.merge`). Invoked through `jukebox-admin rescan`.
 

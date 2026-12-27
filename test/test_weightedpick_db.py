@@ -26,7 +26,7 @@ from wickedjukebox.model.db.library import (
     Song,
     UserSongStanding,
 )
-from wickedjukebox.model.db.playback import Channel
+from wickedjukebox.model.db.playback import Channel, DynamicPlaylist
 from wickedjukebox.model.db.settings import Setting
 from wickedjukebox.model.db.stats import ChannelStat, UserSongStat
 
@@ -129,6 +129,15 @@ class Library:
         self.session.add(setting)
         self.session.flush()
 
+    def playlist(self, query):
+        """Give the default channel an active dynamic playlist."""
+        playlist = DynamicPlaylist()
+        playlist.channel_id = self.channel.id
+        playlist.group_id, playlist.probability = 1, 1.0
+        playlist.query = query
+        self.session.add(playlist)
+        self.session.flush()
+
     def request(self, user, song, when):
         self.session.add(
             UserSongStat(user_id=user.id, song_id=song.id, when=when)
@@ -200,6 +209,13 @@ def test_pool_mood_window_keeps_matching_and_unscored_songs(lib):
     lib.song(mood_score=80)
     unscored = lib.song(mood_score=None)
     assert _ids(lib.pool(mood_range=(0, 40))) == sorted([calm.id, unscored.id])
+
+
+def test_pool_follows_the_channels_dynamic_playlist(lib):
+    wanted = lib.song(artist="a")
+    lib.song(artist="b")
+    lib.playlist('artist is "artist-a"')
+    assert _ids(lib.pool()) == [wanted.id]
 
 
 def test_pool_is_capped_at_the_pool_size(lib):

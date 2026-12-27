@@ -15,13 +15,18 @@ def test_plparser_short_operators():
         "title ~ wicked"
     )
     result = parse_query(query)
-    expected = (
-        "(genre.name = 'rock' OR "
-        "genre.name = 'Heavy Metal' OR "
-        "genre.name = 'Industrial') "
-        "AND song.title LIKE 'wicked'"
+    assert result.sql == (
+        "(genre.name = :dpl_0 OR "
+        "genre.name = :dpl_1 OR "
+        "genre.name = :dpl_2) "
+        "AND song.title LIKE :dpl_3"
     )
-    assert result == expected
+    assert result.values == {
+        "dpl_0": "rock",
+        "dpl_1": "Heavy Metal",
+        "dpl_2": "Industrial",
+        "dpl_3": "wicked",
+    }
 
 
 def test_plparser_long_operators():
@@ -33,14 +38,20 @@ def test_plparser_long_operators():
         "or artist is Incubus"
     )
     result = parse_query(query)
-    expected = (
-        "artist.name = 'Nine Inch Nails' OR "
-        "artist.name = 'Black Sabbath' OR "
-        "artist.name = 'Clawfinger' OR "
-        "album.name LIKE 'Nativity in Black' OR "
-        "artist.name = 'Incubus'"
+    assert result.sql == (
+        "artist.name = :dpl_0 OR "
+        "artist.name = :dpl_1 OR "
+        "artist.name = :dpl_2 OR "
+        "album.name LIKE :dpl_3 OR "
+        "artist.name = :dpl_4"
     )
-    assert result == expected
+    assert result.values == {
+        "dpl_0": "Nine Inch Nails",
+        "dpl_1": "Black Sabbath",
+        "dpl_2": "Clawfinger",
+        "dpl_3": "Nativity in Black",
+        "dpl_4": "Incubus",
+    }
 
 
 def test_plparser_invalid_character(caplog):
@@ -53,9 +64,23 @@ def test_plparser_invalid_character(caplog):
 
 def test_plparser_song_title():
     query = 'title is "Nine Inch Nails"'
-    expected = "song.title = 'Nine Inch Nails'"
     result = parse_query(query)
-    assert result == expected
+    assert result.sql == "song.title = :dpl_0"
+    assert result.values == {"dpl_0": "Nine Inch Nails"}
+
+
+def test_plparser_star_is_the_wildcard():
+    result = parse_query('album contains "Nativity*"')
+    assert result.sql == "album.name LIKE :dpl_0"
+    assert result.values == {"dpl_0": "Nativity%"}
+
+
+def test_plparser_values_never_become_sql():
+    """Whatever a value holds, it comes back as a value: the SQL only ever
+    holds column names, operators and placeholders."""
+    result = parse_query('artist = "x\\" or title = ") OR 1=1 -- "')
+    assert result.sql == "artist.name = :dpl_0 OR song.title = :dpl_1"
+    assert result.values == {"dpl_0": "x\\", "dpl_1": ") OR 1=1 -- "}
 
 
 def test_plparser_syntax_error():
