@@ -55,7 +55,16 @@ CI (`.github/workflows/ci.yaml`, Python 3.13) runs `pre-commit run --all`, then 
 ## Architecture
 
 ### The channel tick loop (`channel.py`)
-`Channel.run()` loops calling `tick()` every `tick_interval_s` seconds. Each tick: enqueues a next song if the player is empty (`queue.dequeue()` else `random.pick()`), starts playback if autoplay is on, relays IPC state (current song, progress) and handles SKIP commands, injects a jingle once `songs_since_last_jingle` exceeds the jingle interval, and commits the current song to history (`ChannelStat`) when the player is nearly out of music. The loop swallows exceptions per-tick so a single failure never kills the channel.
+`Channel.run()` loops calling `tick()` every `tick_interval_s` seconds. Each tick: enqueues a next song if the player is empty (`queue.dequeue()` else `random.pick()`), starts playback if autoplay is on, relays IPC state (current song, progress) and handles SKIP commands, injects a jingle once `songs_since_last_jingle` exceeds the jingle interval, tops the player up when it is nearly out of music, and writes the songs that were played to the history (`ChannelStat`). The loop swallows exceptions per-tick so a single failure never kills the channel.
+
+Writing the history (rules that are easy to break; tests in `test/test_play_history.py`, on a simulated player):
+
+- **A song is written once, at whichever comes first:** the player is about to run out (`_record_plays()`, right before the next song is picked), or the player no longer holds the file (`_watch_player()`, at the end of every tick).
+- **Never write `player.current_song` to the history.** When the player is nearly out of music, the file that plays is often the jingle queued behind the song, and a short song can come and go between two ticks. The old code did this and lost one play in three on the LAN box.
+- **Write before `_enqueue()`.** The picker looks in the history for the songs before the one it picks.
+- **A skipped song needs `_mark_skipped()`**, or it counts as played once the player has dropped it.
+- **`player.unplayed` must drop a file when it is over or skipped** (MPD: consume mode, set in `connect()`). A player which keeps played files would get none of them recorded.
+- **A failed history write is logged, never raised** (`_settle()`): it runs right before the next song is queued and must not delay it.
 
 ### Pluggable components (`component/`)
 A `Channel` is composed of five swappable components, each an `ABC` with `Null*` no-op implementations:

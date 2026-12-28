@@ -103,6 +103,16 @@ class AbstractPlayer(ABC):
 
     @property
     @abstractmethod
+    def unplayed(self) -> List[str]:  # pragma: no cover
+        """
+        The files the player has not finished yet, in playing order: the
+        current one first. A file leaves this list when it is over or when
+        it is skipped. The channel relies on that to know what was played.
+        """
+        ...
+
+    @property
+    @abstractmethod
     def is_playing(self) -> bool:  # pragma: no cover
         """
         Whether the player is currently playing or not
@@ -155,6 +165,11 @@ class NullPlayer(AbstractPlayer):
     def remaining_seconds(self) -> int:
         self._log.debug("Returning remaining seconds")
         return 0
+
+    @property
+    def unplayed(self) -> List[str]:
+        self._log.debug("Returning the unplayed files")
+        return []
 
     @property
     def is_playing(self) -> bool:
@@ -320,6 +335,20 @@ class MpdPlayer(AbstractPlayer):
                 remaining_playtime += float(row["duration"])
         self._log.debug("Remaining playtime: %3.2fs", remaining_playtime)
         return floor(remaining_playtime)
+
+    @property
+    def unplayed(self) -> List[str]:
+        # pylint: disable=no-member
+        self.connect()
+        status: Dict[str, str] = self.client.status()  # type: ignore
+        playlist: List[MpdSong] = self.client.playlistinfo()  # type: ignore
+        # MPD drops a file when it is over ("consume", set in connect()), so
+        # the current file is normally the first. Without a current file
+        # nothing was played yet.
+        position = int(status.get("song", 0))
+        return [
+            self.mpd2jukebox(row.get("file", "")) for row in playlist[position:]
+        ]
 
     @property
     def is_playing(self) -> bool:

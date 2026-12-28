@@ -47,6 +47,7 @@ def test_null_player():
     assert player.remaining_seconds == 0
     assert player.is_playing is False
     assert player.is_empty is False
+    assert player.unplayed == []
 
 
 def test_path_jukebox2mpd(mocked_player: Tuple[p.MpdPlayer, Mock]):
@@ -147,3 +148,39 @@ def test_is_empty(mocked_player: Tuple[p.MpdPlayer, Mock]):
     MPDClient.return_value = client
     client.playlistinfo.return_value = []  # type: ignore
     assert player.is_empty is True
+
+
+def test_unplayed(mocked_player: Tuple[p.MpdPlayer, Mock]):
+    """
+    The files the player has not finished, the current one first, under the
+    names the jukebox knows them by.
+    """
+    player, MPDClient = mocked_player
+    client = Mock()
+    MPDClient.return_value = client
+    client.status.return_value = {"song": "1"}  # type: ignore
+    client.playlistinfo.return_value = [  # type: ignore
+        {"file": "done.mp3", "duration": "300.0"},
+        {"file": "now.mp3", "duration": "300.0"},
+        {"file": "next.mp3", "duration": "300.0"},
+    ]
+    assert player.unplayed == [
+        "test/data/local_path/now.mp3",
+        "test/data/local_path/next.mp3",
+    ]
+
+
+def test_unplayed_without_a_current_song(
+    mocked_player: Tuple[p.MpdPlayer, Mock],
+):
+    """
+    Before playback starts no file is the current one: all are still to play.
+    """
+    player, MPDClient = mocked_player
+    client = Mock()
+    MPDClient.return_value = client
+    client.status.return_value = {"state": "stop"}  # type: ignore
+    client.playlistinfo.return_value = [  # type: ignore
+        {"file": "foo.mp3", "duration": "300.0"},
+    ]
+    assert player.unplayed == ["test/data/local_path/foo.mp3"]
