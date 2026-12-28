@@ -633,6 +633,14 @@ Jingles are excluded from certain statistic calculations.</p></li>
 <dd><p>Trigger the player to play the next song immediately</p>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="wickedjukebox.component.player.AbstractPlayer.unplayed">
+<span class="property"><span class="k"><span class="pre">abstract</span></span><span class="w"> </span><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">unplayed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wickedjukebox.component.player.AbstractPlayer.unplayed" title="Link to this definition">¶</a></dt>
+<dd><p>The files the player has not finished yet, in playing order: the
+current one first. A file leaves this list when it is over or when
+it is skipped. The channel relies on that to know what was played.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -752,6 +760,14 @@ systems (or containers). This maps a “mpd-filename” to a
 <dd><p>Trigger the player to play the next song immediately</p>
 </dd></dl>
 
+<dl class="py property">
+<dt class="sig sig-object py" id="wickedjukebox.component.player.MpdPlayer.unplayed">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">unplayed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wickedjukebox.component.player.MpdPlayer.unplayed" title="Link to this definition">¶</a></dt>
+<dd><p>The files the player has not finished yet, in playing order: the
+current one first. A file leaves this list when it is over or when
+it is skipped. The channel relies on that to know what was played.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -830,6 +846,14 @@ Jingles are excluded from certain statistic calculations.</p></li>
 <dt class="sig sig-object py" id="wickedjukebox.component.player.NullPlayer.skip">
 <span class="sig-name descname"><span class="pre">skip</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#wickedjukebox.component.player.NullPlayer.skip" title="Link to this definition">¶</a></dt>
 <dd><p>Trigger the player to play the next song immediately</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="wickedjukebox.component.player.NullPlayer.unplayed">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">unplayed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#wickedjukebox.component.player.NullPlayer.unplayed" title="Link to this definition">¶</a></dt>
+<dd><p>The files the player has not finished yet, in playing order: the
+current one first. A file leaves this list when it is over or when
+it is skipped. The channel relies on that to know what was played.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1445,6 +1469,7 @@ implementing a component of that type.</p></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.AbstractPlayer.play"><code class="docutils literal notranslate"><span class="pre">AbstractPlayer.play()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.AbstractPlayer.remaining_seconds"><code class="docutils literal notranslate"><span class="pre">AbstractPlayer.remaining_seconds</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.AbstractPlayer.skip"><code class="docutils literal notranslate"><span class="pre">AbstractPlayer.skip()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.component.player.AbstractPlayer.unplayed"><code class="docutils literal notranslate"><span class="pre">AbstractPlayer.unplayed</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.MpdPlayer"><code class="docutils literal notranslate"><span class="pre">MpdPlayer</span></code></a><ul>
@@ -1461,6 +1486,7 @@ implementing a component of that type.</p></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.MpdPlayer.progress"><code class="docutils literal notranslate"><span class="pre">MpdPlayer.progress</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.MpdPlayer.remaining_seconds"><code class="docutils literal notranslate"><span class="pre">MpdPlayer.remaining_seconds</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.MpdPlayer.skip"><code class="docutils literal notranslate"><span class="pre">MpdPlayer.skip()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.component.player.MpdPlayer.unplayed"><code class="docutils literal notranslate"><span class="pre">MpdPlayer.unplayed</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.NullPlayer"><code class="docutils literal notranslate"><span class="pre">NullPlayer</span></code></a><ul>
@@ -1473,6 +1499,7 @@ implementing a component of that type.</p></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.NullPlayer.play"><code class="docutils literal notranslate"><span class="pre">NullPlayer.play()</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.NullPlayer.remaining_seconds"><code class="docutils literal notranslate"><span class="pre">NullPlayer.remaining_seconds</span></code></a></li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.NullPlayer.skip"><code class="docutils literal notranslate"><span class="pre">NullPlayer.skip()</span></code></a></li>
+<li><a class="reference internal" href="#wickedjukebox.component.player.NullPlayer.unplayed"><code class="docutils literal notranslate"><span class="pre">NullPlayer.unplayed</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#wickedjukebox.component.player.PathMap"><code class="docutils literal notranslate"><span class="pre">PathMap</span></code></a><ul>
